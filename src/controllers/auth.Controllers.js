@@ -3,7 +3,10 @@ import bcrypt from 'bcrypt'
 import { getEmailVerificationOtpHtml, getOtp } from "../utils/otp.js";
 import sendEmail from "../services/email.services.js";
 import otpModel from "../models/otp.model.js";
-import crypto from 'crypto'
+import crypto from 'crypto';
+import jwt from 'jsonwebtoken'
+import config from '../config/config.js'
+import sessionModel from "../models/session.model.js";
 
 export async function register(req, res) {
   try {
@@ -73,8 +76,51 @@ export async function verifyEmail(req, res) {
 
 export async function login(req, res) {
   try {
+    const {email,password} = req.body;
+    if(!email || !password){
+        return res.status(400).json({message:"all filed are required"})
+    }
+    const user = await userModel.findOne({email})
+    if(!user){
+        return res.status(400).json({message:"Invalid email or password"})
+    }
+    if(!user.verifed){
+        return res.status(400).json({message:"user not verifed"})
+    }
+    const isPassword = await bcrypt.compare(password, user.password)
+    if(!isPassword){
+        return res.status(400).json({message:'Invalid email or password'})
+    }
+    const accessToken = jwt.sign(
+        {user:user.id},
+        config.SECRET_KEY,
+        {  expiresIn:'15m'  }
+    )
+    const refreshToken = jwt.sign(
+        {user:user.id},
+        config.SECRET_KEY,
+        {  expiresIn:'7d'  }
+    )
+    const refreshTokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex')
+    await sessionModel.create({
+        user:user.id,
+        refreshTokenHash,
+        ip:req.ip,
+        userAgent:req.header('user-agent')
+    })
+    res.cookie('refreshToken',refreshToken,{
+        httpOnly:true,
+        sameSite:true,
+        secure:true,
+        maxAge: 7 * 24 * 60 * 60 * 1000
+    })
     return res.status(200).json({
       message: "User logged in successfully",
+      user:{
+        name:user.name,
+        email:user.email,                
+      },
+      accessToken
     });
   } catch (error) {
     console.log(error);
