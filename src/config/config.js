@@ -25,6 +25,9 @@ if(!process.env.API_KEY){
 if(!process.env.API_SECRET){
     throw new Error("API_SECRET is not difined in env file");
 }
+if(!process.env.CLIENT_URL){
+    throw new Error("CLIENT_URL is not difined in env file");
+}
 
 
 const config = {
@@ -36,5 +39,6 @@ const config = {
   CLOUD_NAME: process.env.CLOUD_NAME,
   API_KEY: process.env.API_KEY,
   API_SECRET: process.env.API_SECRET,
+  CLIENT_URL:process.env.CLIENT_URL
 };
 export default config;

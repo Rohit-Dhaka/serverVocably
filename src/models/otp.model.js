@@ -20,8 +20,9 @@ const otpSchema = new mongoose.Schema({
         enum:['email-verify', 'forget-password']        
     },
     createAt:{ 
-        type:Date.now(),
-        required:true,
+        type:Date,
+        default:Date.now,
+        expires:600
     }
 })
 

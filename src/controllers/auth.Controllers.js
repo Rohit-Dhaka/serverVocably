@@ -1,8 +1,34 @@
 import userModel from "../models/user.model.js";
+import bcrypt from 'bcrypt'
+import { getEmailVerificationOtpHtml, getOtp } from "../utils/otp.js";
+import sendEmail from "../services/email.services.js";
+import otpModel from "../models/otp.model.js";
+import crypto from 'crypto'
 
 export async function register(req, res) {
   try {
-    return res.status(201).json({ message: "User registered successfully" });
+    const {name,email ,password}  = req.body;
+    if(!name || !email || !password){
+        return res.status(400).json({message:"all filed are required"})
+    }
+    const isExists = await userModel.findOne({email})
+    if(isExists){
+        return res.status(400).json({message:"User already exists"})
+    }
+    const hashPassword = await bcrypt.hash(password, 10)
+    const otp = await getOtp();  
+    const otpHash =  crypto.createHash('sha256').update(otp).digest('hex')
+    const user = await userModel.create({name,email,password:hashPassword})
+    await otpModel.create({user:user.id , email, otpHash , type:'email-verify' })
+    const html = await getEmailVerificationOtpHtml(name , otp)    
+    await sendEmail({to:email,subject:"Your Email Verification",text:`Your OTP is ${otp}`,html})
+    
+    return res.status(201).json({ message: "User registered successfully" , user:{
+        id:user._id,
+        name:user.name,
+        email:user.email,
+        verifed:user.verifed
+    }});
   } catch (error) {
     console.log(error);
     return res.status(500).json({ error: "Internal server error" });

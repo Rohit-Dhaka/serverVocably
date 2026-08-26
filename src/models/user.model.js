@@ -21,6 +21,11 @@ const userSchema = new mongoose.Schema({
         enum:['admin','user'],
         default:'user'
     },
+    plan:{
+        type:String,
+        enum:['free','pro'],
+        default:'free'        
+    },
     bio:{
         type:String,
         default:"This is bio"
