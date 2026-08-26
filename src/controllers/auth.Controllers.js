@@ -37,6 +37,29 @@ export async function register(req, res) {
 
 export async function verifyEmail(req, res) {
   try {
+    const {email, otp} = req.body;
+    if(!email || !otp){
+        return res.status(400).json({message:"All filed are required"})
+    }
+
+        const user = await userModel.findOne({email})
+    if(!user){
+        return res.status(400).json({message:"user not find"})
+    }
+
+    if(user.verifed){
+        return res.status(200).json({message:"email is already verifed"})
+    }
+
+    const otpHash =  crypto.createHash('sha256').update(otp).digest('hex')
+    const otpRecord  = await otpModel.findOne({email,otpHash , type:'email-verify'})
+    if(!otpRecord){
+        return res.status(400).json({message:"Invalid or expired OTP"})
+    }
+
+    user.verifed = true
+    await user.save();    
+    await otpModel.deleteOne({_id:otpRecord._id})
     return res.status(200).json({ message: "Email verified successfully" });
   } catch (error) {
     console.log(error);
